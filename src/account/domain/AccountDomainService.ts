@@ -8,7 +8,7 @@ export class RemittanceOptions {
 
 export class AccountDomainService {
   remit({ account, receiver, amount }: RemittanceOptions): void {
-    account.withdraw(amount);
-    receiver.deposit(amount);
+    account.remitOut(amount, receiver.getId());
+    receiver.remitIn(amount, account.getId());
   }
 }

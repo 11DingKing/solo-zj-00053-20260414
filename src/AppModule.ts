@@ -16,10 +16,12 @@ import { AppController } from 'src/AppController';
 import { AppService } from 'src/AppService';
 import { AccountsModule } from 'src/account/AccountsModule';
 import { NotificationModule } from 'src/notification/NotificationModule';
+import { TransactionsModule } from 'src/transaction/TransactionsModule';
 
 @Module({
   imports: [
     AccountsModule,
+    TransactionsModule,
     DatabaseModule,
     MessageModule,
     CacheModule.register({ isGlobal: true }),

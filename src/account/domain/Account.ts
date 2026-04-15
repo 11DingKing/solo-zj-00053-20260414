@@ -10,6 +10,8 @@ import { AccountOpenedEvent } from 'src/account/domain/event/AccountOpenedEvent'
 import { DepositedEvent } from 'src/account/domain/event/DepositedEvent';
 import { PasswordUpdatedEvent } from 'src/account/domain/event/PasswordUpdatedEvent';
 import { WithdrawnEvent } from 'src/account/domain/event/WithdrawnEvent';
+import { RemittedOutEvent } from 'src/account/domain/event/RemittedOutEvent';
+import { RemittedInEvent } from 'src/account/domain/event/RemittedInEvent';
 
 export type AccountEssentialProperties = Readonly<
   Required<{
@@ -36,10 +38,13 @@ export type AccountProperties = AccountEssentialProperties &
 
 export interface Account {
   compareId: (id: string) => boolean;
+  getId: () => string;
   open: () => void;
   updatePassword: (password: string) => void;
   withdraw: (amount: number) => void;
   deposit: (amount: number) => void;
+  remitOut: (amount: number, receiverId: string) => void;
+  remitIn: (amount: number, senderId: string) => void;
   close: () => void;
   lock: () => void;
   commit: () => void;
@@ -64,6 +69,10 @@ export class AccountImplement extends AggregateRoot implements Account {
 
   compareId(id: string): boolean {
     return id === this.id;
+  }
+
+  getId(): string {
+    return this.id;
   }
 
   open(): void {
@@ -98,6 +107,30 @@ export class AccountImplement extends AggregateRoot implements Account {
     this.balance += amount;
     this.updatedAt = new Date();
     this.apply(new DepositedEvent(this.id, this.email, amount, this.balance));
+  }
+
+  remitOut(amount: number, receiverId: string): void {
+    if (amount < 1)
+      throw new InternalServerErrorException(
+        ErrorMessage.CAN_NOT_WITHDRAW_UNDER_1,
+      );
+    if (this.balance < amount)
+      throw new UnprocessableEntityException(
+        ErrorMessage.REQUESTED_AMOUNT_EXCEEDS_YOUR_WITHDRAWAL_LIMIT,
+      );
+    this.balance -= amount;
+    this.updatedAt = new Date();
+    this.apply(new RemittedOutEvent(this.id, this.email, amount, this.balance, receiverId));
+  }
+
+  remitIn(amount: number, senderId: string): void {
+    if (amount < 1)
+      throw new InternalServerErrorException(
+        ErrorMessage.CAN_NOT_DEPOSIT_UNDER_1,
+      );
+    this.balance += amount;
+    this.updatedAt = new Date();
+    this.apply(new RemittedInEvent(this.id, this.email, amount, this.balance, senderId));
   }
 
   close(): void {

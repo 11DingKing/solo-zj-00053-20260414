@@ -87,7 +87,7 @@ export class AccountImplement extends AggregateRoot implements Account {
       );
     this.balance -= amount;
     this.updatedAt = new Date();
-    this.apply(new WithdrawnEvent(this.id, this.email));
+    this.apply(new WithdrawnEvent(this.id, this.email, amount, this.balance));
   }
 
   deposit(amount: number): void {
@@ -97,7 +97,7 @@ export class AccountImplement extends AggregateRoot implements Account {
       );
     this.balance += amount;
     this.updatedAt = new Date();
-    this.apply(new DepositedEvent(this.id, this.email));
+    this.apply(new DepositedEvent(this.id, this.email, amount, this.balance));
   }
 
   close(): void {
